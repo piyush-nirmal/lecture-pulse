@@ -478,6 +478,8 @@ export default function LiveSession({
   onAdvanceStep,
   onPrevStep,
   onOpenWizard,
+  onJoinLab,
+  onLeaveLab,
 }) {
   const [code, setCode]               = useState(DEFAULT_CODE);
   const [consoleLogs, setConsoleLogs]  = useState([]);
@@ -488,6 +490,9 @@ export default function LiveSession({
   const [jitsiReady, setJitsiReady]    = useState(false);
   const [rightTab, setRightTab]        = useState('status'); // student: 'status' | 'chat'
   const [htmlPreview, setHtmlPreview]  = useState(null);
+  const [joinCode, setJoinCode]        = useState('');
+  const [joinError, setJoinError]      = useState('');
+  const [joining, setJoining]          = useState(false);
 
   const sessionCode = session?.session_code || 'LecturePulse';
   const jitsiRoom   = `LecturePulse-${sessionCode}`.replace(/\s+/g, '-');
@@ -590,7 +595,7 @@ export default function LiveSession({
     }
   }, [code, language]);
 
-  // No session yet — show splash
+  // No session yet — show splash for Professor
   if (!session && role === 'professor') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] text-center space-y-5">
@@ -606,6 +611,72 @@ export default function LiveSession({
         <button onClick={onOpenWizard} className="tw-btn-primary flex items-center gap-2 cursor-pointer">
           <i className="ph ph-plus-circle" /> Create a Lab
         </button>
+      </div>
+    );
+  }
+
+  // Student must manually enter the Class Code to join the lab
+  if (!session && role === 'student') {
+    const handleJoinSubmit = async (e) => {
+      e.preventDefault();
+      if (!joinCode.trim()) {
+        setJoinError('Please enter the class code.');
+        return;
+      }
+      setJoining(true);
+      setJoinError('');
+      try {
+        await onJoinLab(joinCode.trim());
+        setJoinCode('');
+      } catch (err) {
+        setJoinError(err.message || 'Invalid class code.');
+      } finally {
+        setJoining(false);
+      }
+    };
+
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[70vh] px-4">
+        <div className="bg-[#181818] border border-[#272727] rounded-2xl p-7 max-w-md w-full shadow-2xl space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-blue-950/50 border border-blue-800/40 flex items-center justify-center text-2xl text-blue-400 shrink-0">
+              <i className="ph ph-key" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-white">Join Live Lab</h2>
+              <p className="text-xs text-neutral-400">
+                Signed in as <span className="text-white font-medium">{currentStudent?.name || 'Student'}</span>
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs text-neutral-400 leading-relaxed">
+            Enter the exact <strong className="text-white">Class Code</strong> shared by your professor to enter the live coding workspace.
+          </p>
+
+          {joinError && (
+            <div className="p-2.5 rounded-lg bg-red-950/50 border border-red-800/50 text-red-300 text-xs">
+              {joinError}
+            </div>
+          )}
+
+          <form onSubmit={handleJoinSubmit} className="space-y-3">
+            <input
+              type="text"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value)}
+              placeholder="Enter Class Code (e.g. 1234)"
+              className="w-full bg-[#111] border border-[#272727] rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-blue-500 tracking-wider"
+            />
+            <button
+              type="submit"
+              disabled={joining}
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2.5 rounded-xl border-0 cursor-pointer transition disabled:opacity-60"
+            >
+              {joining ? 'Verifying Code…' : 'Join Lab'}
+            </button>
+          </form>
+        </div>
       </div>
     );
   }
@@ -676,6 +747,16 @@ export default function LiveSession({
             <i className="ph ph-shield-check text-blue-400" />
             {role === 'student' && currentStudent ? currentStudent.name : role}
           </span>
+          {role === 'student' && onLeaveLab && (
+            <button
+              type="button"
+              onClick={onLeaveLab}
+              className="bg-[#1F1F1F] border border-[#272727] hover:border-red-500/50 text-[11px] text-neutral-400 hover:text-red-300 px-2 py-0.5 rounded font-mono cursor-pointer transition"
+              title="Leave this lab"
+            >
+              Leave
+            </button>
+          )}
         </div>
       </div>
 

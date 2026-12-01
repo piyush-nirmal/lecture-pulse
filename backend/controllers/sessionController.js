@@ -246,3 +246,57 @@ export async function getChatHistoryHandler(req, res, next) {
     next(err);
   }
 }
+
+export async function joinSessionByCodeHandler(req, res, next) {
+  try {
+    const { code = '' } = req.body;
+    const cleanCode = String(code).trim();
+
+    if (!cleanCode) {
+      return res.status(400).json({ error: 'Please enter the class code.' });
+    }
+
+    const session = await getActiveSession();
+    if (!session) {
+      return res.status(404).json({ error: 'No active lab is currently running.' });
+    }
+
+    if (String(session.session_code || '').trim().toLowerCase() !== cleanCode.toLowerCase()) {
+      return res.status(403).json({ error: 'Invalid class code. Check the code with your professor.' });
+    }
+
+    const checkpoints = await getCheckpoints(session.id);
+    const students = await getStudentsWithTelemetry(session.id);
+
+    let readyCount = 0;
+    let codingCount = 0;
+    let stuckCount = 0;
+
+    students.forEach((s) => {
+      if (s.status === 'ready' || s.status === 'done') readyCount++;
+      else if (s.status === 'stuck') stuckCount++;
+      else codingCount++;
+    });
+
+    const currentStep =
+      checkpoints.find((c) => c.step_number === session.current_step) || checkpoints[0] || null;
+
+    res.json({
+      success: true,
+      session,
+      checkpoints,
+      currentStep,
+      stats: {
+        totalStudents: students.length,
+        ready: readyCount,
+        coding: codingCount,
+        stuck: stuckCount,
+        readyPercent: students.length ? Math.round((readyCount / students.length) * 100) : 0,
+        codingPercent: students.length ? Math.round((codingCount / students.length) * 100) : 0,
+        stuckPercent: students.length ? Math.round((stuckCount / students.length) * 100) : 0,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

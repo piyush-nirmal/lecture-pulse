@@ -30,6 +30,19 @@ export async function fetchActiveSession() {
   return res.json();
 }
 
+export async function joinSessionByCode(code) {
+  const res = await fetch(`${API_BASE}/session/join`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ code }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to join lab.');
+  }
+  return data;
+}
+
 export async function fetchStudents(q = '') {
   const url = q ? `${API_BASE}/students?q=${encodeURIComponent(q)}` : `${API_BASE}/students`;
   const res = await fetch(url, { headers: getHeaders() });

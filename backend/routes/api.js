@@ -11,6 +11,7 @@ import {
   getStreamPostsHandler,
   addStreamPostHandler,
   getChatHistoryHandler,
+  joinSessionByCodeHandler,
 } from '../controllers/sessionController.js';
 import {
   getStudents,
@@ -39,6 +40,7 @@ router.get('/health', getHealth);
 
 // 2. Live Class & Progress (Open to authenticated roles)
 router.get('/session/active', getActiveSessionData);
+router.post('/session/join', joinSessionByCodeHandler);
 
 // 3. Students / Class List (Strictly Professor-Only for full list & management)
 router.post('/students/login', loginStudentHandler);

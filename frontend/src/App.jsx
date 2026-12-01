@@ -9,6 +9,7 @@ import ProjectReport from './pages/ProjectReport';
 import { socket } from './services/socket';
 import {
   fetchActiveSession,
+  joinSessionByCode,
   fetchStudents,
   createStudent,
   updateStudent,
@@ -35,6 +36,13 @@ export default function App() {
     }
   });
   const [isStudentLoginOpen, setIsStudentLoginOpen] = useState(false);
+  const [joinedSessionCode, setJoinedSessionCode] = useState(() => {
+    try {
+      return sessionStorage.getItem('lecturepulse_joined_code') || '';
+    } catch {
+      return '';
+    }
+  });
 
   // Real Database State (Zero Dummy Data)
   const [session, setSession] = useState(null);
@@ -98,11 +106,34 @@ export default function App() {
     setRole('student');
     setCurrentAuth('student', stu.id);
     setStudentStatus(stu.status || 'working');
+    setJoinedSessionCode('');
+    sessionStorage.removeItem('lecturepulse_joined_code');
     setIsStudentLoginOpen(false);
     if (activeTab === 'students' || activeTab === 'wizard') {
       setActiveTab('live');
     }
     showToast(`Signed in as ${stu.name}`, 'success');
+  };
+
+  // Student manually joins a lab using the professor's Class Code
+  const handleJoinLabByCode = async (code) => {
+    const res = await joinSessionByCode(code);
+    if (res.session) {
+      setSession(res.session);
+      setCheckpoints(res.checkpoints || []);
+      setCurrentStep(res.currentStep || null);
+      if (res.stats) setStats(res.stats);
+      const clean = String(res.session.session_code || code).trim();
+      setJoinedSessionCode(clean);
+      sessionStorage.setItem('lecturepulse_joined_code', clean);
+      showToast(`Joined ${res.session.title}`, 'success');
+    }
+  };
+
+  const handleLeaveLab = () => {
+    setJoinedSessionCode('');
+    sessionStorage.removeItem('lecturepulse_joined_code');
+    showToast('Left the lab session', 'info');
   };
 
   // Fetch live session
@@ -192,6 +223,10 @@ export default function App() {
 
     function onSessionLaunched(newSession) {
       showToast(`New lab started: ${newSession.title}`, 'success');
+      if (role === 'student') {
+        setJoinedSessionCode('');
+        sessionStorage.removeItem('lecturepulse_joined_code');
+      }
       loadSession();
       loadStudents();
       setActiveTab('live');
@@ -311,6 +346,14 @@ export default function App() {
     }
   };
 
+  const visibleSession =
+    role === 'professor' ||
+    (session &&
+      joinedSessionCode &&
+      String(session.session_code || '').trim().toLowerCase() === String(joinedSessionCode).trim().toLowerCase())
+      ? session
+      : null;
+
   return (
     <div className="min-h-screen bg-black text-[#EDEDED] font-sans pb-16">
       {/* Skip Link */}
@@ -350,7 +393,7 @@ export default function App() {
       <main id="main-content" className="max-w-6xl mx-auto px-4">
         {activeTab === 'live' && (
           <LiveSession
-            session={session}
+            session={visibleSession}
             checkpoints={checkpoints}
             currentStep={currentStep}
             stats={stats}
@@ -363,6 +406,8 @@ export default function App() {
             onAdvanceStep={handleAdvanceStep}
             onPrevStep={handlePrevStep}
             onOpenWizard={() => setActiveTab('wizard')}
+            onJoinLab={handleJoinLabByCode}
+            onLeaveLab={handleLeaveLab}
           />
         )}
 
