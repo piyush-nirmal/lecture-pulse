@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LecturePulse — Real Time Lecture Telemetry</title>
+    <meta name="description" content="Live checkpoint feedback and instructor telemetry platform for programming lectures with PostgreSQL, React, Socket.IO, and Tailwind CSS." />
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><circle cx='12' cy='12' r='10'/></svg>" />
+
+    <!-- Tailwind CSS (Play CDN for instant seamless styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              surface: {
+                black: '#000000',
+                1: '#131209',
+                2: '#181818',
+                3: '#1F1F1F',
+                4: '#272727',
+                5: '#313131',
+              },
+              status: {
+                ready: '#22C55E',
+                coding: '#3B82F6',
+                stuck: '#F59E0B',
+              }
+            },
+            fontFamily: {
+              sans: ['Geist', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+              mono: ['Geist Mono', 'monospace'],
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- Phosphor Icons -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+    <link rel="stylesheet" href="/src/styles/styles.css" />
+  </head>
+  <body class="bg-black text-[#EDEDED] font-sans min-h-screen selection:bg-neutral-800 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

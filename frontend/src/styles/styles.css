@@ -1,0 +1,110 @@
+/* Custom styles and tokens */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap');
+
+body {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #000000;
+  color: #EDEDED;
+  overflow-x: hidden;
+}
+
+code, pre, .font-mono {
+  font-family: 'Geist Mono', monospace;
+}
+
+/* Primary and Secondary button design tokens */
+.tw-btn-primary {
+  background-color: #ffffff;
+  color: #000000;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tw-btn-primary:hover {
+  background-color: #e5e5e5;
+  transform: translateY(-1px);
+}
+
+.tw-btn-secondary {
+  background-color: #1F1F1F;
+  color: #EDEDED;
+  border: 1px solid #272727;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tw-btn-secondary:hover {
+  background-color: #272727;
+  color: #ffffff;
+  border-color: #3f3f46;
+}
+
+/* Skip link for accessibility */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: #ffffff;
+  color: #000000;
+  padding: 8px;
+  z-index: 100;
+  transition: top 0.2s;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #181818;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #272727;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Tagline Reveal section styles */
+.tagline-reveal-section {
+  background: #131209;
+  border: 1px solid #272727;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.tagline-text {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #EDEDED;
+}
+
+.tagline-word {
+  display: inline-block;
+  margin: 0 0.2rem;
+  transition: color 0.3s ease;
+}
+
+.tagline-word:hover {
+  color: #22C55E;
+}
