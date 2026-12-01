@@ -77,13 +77,13 @@ export default function Navbar({
             </button>
             <button
               type="button"
-              onClick={() => onRoleChange('student')}
+              onClick={() => (role === 'student' && onSwitchStudent ? onSwitchStudent() : onRoleChange('student'))}
               className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer border-0 ${
                 role === 'student'
                   ? 'bg-blue-500 text-white font-semibold shadow-sm'
                   : 'text-neutral-400 hover:text-white bg-transparent'
               }`}
-              title="Switch to Student View (Restricted Access)"
+              title={role === 'student' ? 'Click to switch student account' : 'Switch to Student View (Restricted Access)'}
             >
               {role === 'student' && currentStudent ? currentStudent.name : 'Student'}
             </button>
