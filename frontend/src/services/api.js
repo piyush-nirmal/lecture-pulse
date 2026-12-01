@@ -40,6 +40,19 @@ export async function fetchStudents(q = '') {
   return res.json();
 }
 
+export async function loginStudent(name, email) {
+  const res = await fetch(`${API_BASE}/students/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to log in as student.');
+  }
+  return data;
+}
+
 export async function createStudent(data) {
   const res = await fetch(`${API_BASE}/students`, {
     method: 'POST',

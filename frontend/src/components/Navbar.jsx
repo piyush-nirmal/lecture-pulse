@@ -7,6 +7,8 @@ export default function Navbar({
   onRoleChange,
   isConnected = true,
   onOpenReport,
+  currentStudent = null,
+  onSwitchStudent,
 }) {
   // Professor sees Live Class, Class List, and Create a Lab
   // Student strictly only sees Live Class
@@ -83,9 +85,20 @@ export default function Navbar({
               }`}
               title="Switch to Student View (Restricted Access)"
             >
-              Student
+              {role === 'student' && currentStudent ? currentStudent.name : 'Student'}
             </button>
           </div>
+
+          {role === 'student' && onSwitchStudent && (
+            <button
+              type="button"
+              onClick={onSwitchStudent}
+              className="px-2.5 py-1 rounded-full bg-[#1F1F1F] border border-[#272727] hover:border-blue-500/50 text-[11px] text-neutral-300 hover:text-white cursor-pointer transition"
+              title="Switch student account"
+            >
+              Switch
+            </button>
+          )}
 
           {/* Real-time Socket Indicator */}
           <span

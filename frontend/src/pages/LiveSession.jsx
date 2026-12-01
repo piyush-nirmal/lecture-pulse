@@ -52,11 +52,11 @@ function StatusPill({ status }) {
 }
 
 // ─── CHAT PANEL ───────────────────────────────────────────────────────────────
-function ChatPanel({ session, role }) {
+function ChatPanel({ session, role, currentStudent }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const bottomRef = useRef(null);
-  const senderName = role === 'professor' ? 'Professor' : 'Student';
+  const senderName = role === 'professor' ? 'Professor' : (currentStudent?.name || 'Student');
 
   const sessionId = session?.id || 'general';
 
@@ -472,6 +472,7 @@ export default function LiveSession({
   students,
   studentStatus,
   role = 'professor',
+  currentStudent = null,
   onUpdateStatus,
   onSendNote,
   onAdvanceStep,
@@ -671,8 +672,9 @@ export default function LiveSession({
               <option value="css">CSS</option>
             </optgroup>
           </select>
-          <span className="bg-[#1F1F1F] border border-[#272727] text-[11px] text-neutral-300 px-2 py-0.5 rounded font-mono capitalize">
-            <i className="ph ph-shield-check text-blue-400" /> {role}
+          <span className="bg-[#1F1F1F] border border-[#272727] text-[11px] text-neutral-300 px-2 py-0.5 rounded font-mono capitalize flex items-center gap-1.5">
+            <i className="ph ph-shield-check text-blue-400" />
+            {role === 'student' && currentStudent ? currentStudent.name : role}
           </span>
         </div>
       </div>
@@ -901,7 +903,7 @@ export default function LiveSession({
                     onSendNote={onSendNote}
                   />
                 ) : (
-                  <ChatPanel session={session} role="student" />
+                  <ChatPanel session={session} role="student" currentStudent={currentStudent} />
                 )}
               </div>
             </>

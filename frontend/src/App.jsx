@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import StudentModal from './components/StudentModal';
+import StudentLoginModal from './components/StudentLoginModal';
 import LiveSession from './pages/LiveSession';
 import ClassroomFeed from './pages/ClassroomFeed';
 import LabWizard from './pages/LabWizard';
@@ -16,6 +17,7 @@ import {
   sendTelemetryNote,
   advanceCheckpoint,
   createWizardSession,
+  loginStudent,
   setCurrentAuth,
 } from './services/api';
 
@@ -24,6 +26,15 @@ export default function App() {
   const [role, setRole] = useState('professor');
   const [activeTab, setActiveTab] = useState('live');
   const [isConnected, setIsConnected] = useState(socket.connected);
+  const [currentStudent, setCurrentStudent] = useState(() => {
+    try {
+      const saved = localStorage.getItem('lecturepulse_student');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isStudentLoginOpen, setIsStudentLoginOpen] = useState(false);
 
   // Real Database State (Zero Dummy Data)
   const [session, setSession] = useState(null);
@@ -57,14 +68,41 @@ export default function App() {
 
   // Update Auth Context when Role changes
   const handleRoleChange = (newRole) => {
+    if (newRole === 'student' && !currentStudent) {
+      setIsStudentLoginOpen(true);
+      return;
+    }
+
     setRole(newRole);
-    setCurrentAuth(newRole, newRole === 'student' ? 'stu_current' : 'prof_admin');
-    showToast(`Switched view to ${newRole === 'professor' ? 'Professor' : 'Student'}`, 'info');
+    const activeStudentId = currentStudent?.id || 'stu_current';
+    setCurrentAuth(newRole, newRole === 'student' ? activeStudentId : 'prof_admin');
+    showToast(
+      newRole === 'professor'
+        ? 'Switched view to Professor'
+        : `Signed in as ${currentStudent?.name || 'Student'}`,
+      'info'
+    );
 
     // Strict RBAC: If student was on a restricted tab, bounce back to 'live'
     if (newRole === 'student' && (activeTab === 'students' || activeTab === 'wizard')) {
       setActiveTab('live');
     }
+  };
+
+  // Individual Student Login
+  const handleStudentLogin = async (name, email) => {
+    const res = await loginStudent(name, email);
+    const stu = res.student;
+    setCurrentStudent(stu);
+    localStorage.setItem('lecturepulse_student', JSON.stringify(stu));
+    setRole('student');
+    setCurrentAuth('student', stu.id);
+    setStudentStatus(stu.status || 'working');
+    setIsStudentLoginOpen(false);
+    if (activeTab === 'students' || activeTab === 'wizard') {
+      setActiveTab('live');
+    }
+    showToast(`Signed in as ${stu.name}`, 'success');
   };
 
   // Fetch live session
@@ -182,7 +220,7 @@ export default function App() {
   const handleUpdateStatus = async (status) => {
     setStudentStatus(status);
     try {
-      await sendTelemetryStatus('stu_current', status);
+      await sendTelemetryStatus(currentStudent?.id || 'stu_current', status);
     } catch (err) {
       console.error('Failed to update status:', err);
     }
@@ -191,7 +229,7 @@ export default function App() {
   // Student submits question / error note
   const handleSendNote = async (note) => {
     try {
-      await sendTelemetryNote('stu_current', note);
+      await sendTelemetryNote(currentStudent?.id || 'stu_current', note);
       showToast('Question sent to professor', 'success');
     } catch (err) {
       console.error('Failed to send question:', err);
@@ -288,6 +326,8 @@ export default function App() {
         onRoleChange={handleRoleChange}
         isConnected={isConnected}
         onOpenReport={() => setIsReportOpen(true)}
+        currentStudent={currentStudent}
+        onSwitchStudent={() => setIsStudentLoginOpen(true)}
       />
 
       {/* Toast Notification */}
@@ -317,6 +357,7 @@ export default function App() {
             students={students}
             studentStatus={studentStatus}
             role={role}
+            currentStudent={currentStudent}
             onUpdateStatus={handleUpdateStatus}
             onSendNote={handleSendNote}
             onAdvanceStep={handleAdvanceStep}
@@ -353,6 +394,14 @@ export default function App() {
         onClose={() => setIsModalOpen(false)}
         student={editingStudent}
         onSave={handleSaveStudent}
+      />
+
+      {/* Individual Student Login Modal */}
+      <StudentLoginModal
+        isOpen={isStudentLoginOpen}
+        onClose={() => setIsStudentLoginOpen(false)}
+        onLogin={handleStudentLogin}
+        currentStudent={currentStudent}
       />
 
       {/* Subtle Footer with System Architecture & Documentation */}

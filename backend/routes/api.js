@@ -17,6 +17,7 @@ import {
   createStudentHandler,
   updateStudentHandler,
   deleteStudentHandler,
+  loginStudentHandler,
 } from '../controllers/studentController.js';
 import {
   updateStatus,
@@ -40,6 +41,7 @@ router.get('/health', getHealth);
 router.get('/session/active', getActiveSessionData);
 
 // 3. Students / Class List (Strictly Professor-Only for full list & management)
+router.post('/students/login', loginStudentHandler);
 router.get('/students', requireProfessor, getStudents);
 router.post('/students', requireProfessor, createStudentHandler);
 router.put('/students/:id', requireProfessor, updateStudentHandler);
