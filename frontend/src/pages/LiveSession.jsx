@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Editor from '@monaco-editor/react';
 import { socket } from '../services/socket';
-import { downloadStarterCodeTemplate, uploadSubmissionFile, fetchChatMessages, uploadProjectFiles } from '../services/api';
+import { downloadStarterCodeTemplate, uploadSubmissionFile, fetchChatMessages, uploadProjectFiles, fetchMySubmission } from '../services/api';
 
 // Detect Monaco language from file extension
 function detectLanguageFromPath(filePath = '') {
@@ -672,6 +672,7 @@ export default function LiveSession({
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [ideExpanded, setIdeExpanded]   = useState(false);
   const [uploadingAll, setUploadingAll] = useState(false);
+  const [loadingSaved, setLoadingSaved] = useState(false);
 
   const activeFile = files.find(f => f.path === activeFilePath) || files[0];
   const code = activeFile?.content ?? '';
@@ -799,6 +800,37 @@ export default function LiveSession({
       setUploadingAll(false);
     }
   }, [files, session, currentStudent, role]);
+
+  const handleLoadSaved = useCallback(async () => {
+    setLoadingSaved(true);
+    setConsoleOpen(true);
+    try {
+      const studentId = role === 'professor' ? 'prof_admin' : (currentStudent?.id || 'stu_current');
+      const res = await fetchMySubmission(session?.id || 'general', studentId);
+      const savedFiles = res.submission?.files || [];
+      if (savedFiles.length === 0) {
+        setConsoleLogs([{ type: 'warn', text: 'Saved submission has no files.' }]);
+        return;
+      }
+      const restoredFolders = Array.from(new Set(
+        savedFiles
+          .filter(f => f.path.includes('/'))
+          .map(f => f.path.split('/').slice(0, -1).join('/'))
+      ));
+      setFiles(savedFiles);
+      setFolders(restoredFolders);
+      setActiveFilePath(savedFiles[0].path);
+      setLanguage(savedFiles[0].language || detectLanguageFromPath(savedFiles[0].path));
+      setHtmlPreview(null);
+      setConsoleLogs([
+        { type: 'log', text: `☁️ Restored ${savedFiles.length} file(s) from Cloud Firestore (${new Date(res.submission.submitted_at).toLocaleTimeString()})` },
+      ]);
+    } catch (err) {
+      setConsoleLogs([{ type: 'warn', text: err.message }]);
+    } finally {
+      setLoadingSaved(false);
+    }
+  }, [session, currentStudent, role]);
 
   // ── Run Code via backend proxy → Wandbox (or HTML Live Preview) ──────────
   const runCode = useCallback(async () => {
@@ -1163,6 +1195,16 @@ export default function LiveSession({
               >
                 <i className="ph ph-cloud-arrow-up" />
                 <span>{uploadingAll ? 'Uploading…' : `Upload All (${files.length})`}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadSaved}
+                disabled={loadingSaved}
+                className="flex items-center gap-1 text-[11px] text-emerald-300 hover:text-white bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-700/40 px-2.5 py-1 rounded-lg cursor-pointer transition font-mono disabled:opacity-60"
+                title="Restore your last uploaded files from Cloud Firestore"
+              >
+                <i className="ph ph-cloud-arrow-down" />
+                <span>{loadingSaved ? 'Loading…' : 'Load Saved'}</span>
               </button>
               <button
                 onClick={() => { handleLanguageChange(language); }}

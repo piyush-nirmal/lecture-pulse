@@ -31,6 +31,7 @@ import {
   downloadStarterCode,
   uploadProjectHandler,
   getSubmissionsHandler,
+  getMySubmissionHandler,
 } from '../controllers/fileController.js';
 import { runCode, getRuntimes } from '../controllers/codeController.js';
 import { requireProfessor } from '../middleware/authMiddleware.js';
@@ -77,6 +78,7 @@ router.post('/ai/diagnose', diagnoseError);
 router.get('/export/csv', exportClassCsv);
 router.post('/upload/submission', uploadSubmission);
 router.post('/upload/project', uploadProjectHandler);
+router.get('/submissions/mine', getMySubmissionHandler);
 router.get('/submissions', requireProfessor, getSubmissionsHandler);
 router.get('/download/starter', downloadStarterCode);
 

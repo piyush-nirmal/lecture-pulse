@@ -217,6 +217,21 @@ export async function uploadProjectFiles(sessionId, studentId, studentName, file
   return data;
 }
 
+export async function fetchMySubmission(sessionId, studentId) {
+  const params = new URLSearchParams({
+    sessionId: sessionId || 'general',
+    studentId: studentId || 'stu_current',
+  });
+  const res = await fetch(`${API_BASE}/submissions/mine?${params.toString()}`, {
+    headers: getHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'No saved submission found.');
+  }
+  return data;
+}
+
 // -------------------------------------------------------------
 // EXTERNAL APIS (2-3 External API Integrations)
 // -------------------------------------------------------------

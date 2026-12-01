@@ -110,3 +110,22 @@ export async function getSubmissionsHandler(req, res, next) {
     next(err);
   }
 }
+
+export async function getMySubmissionHandler(req, res, next) {
+  try {
+    const studentId = req.query.studentId || (req.user ? req.user.id : 'stu_current');
+    const sessionId = req.query.sessionId || (await getActiveSession())?.id || 'general';
+    const list = await getProjectSubmissions(sessionId);
+    const mine = list
+      .filter((s) => s.student_id === studentId)
+      .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at));
+
+    if (mine.length === 0) {
+      return res.status(404).json({ error: 'No saved cloud submission found for your account in this lab.' });
+    }
+
+    res.json({ success: true, submission: mine[0] });
+  } catch (err) {
+    next(err);
+  }
+}
