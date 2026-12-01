@@ -1,4 +1,9 @@
-import { getStudentsWithTelemetry, getActiveSession } from '../config/db.js';
+import {
+  getStudentsWithTelemetry,
+  getActiveSession,
+  saveProjectSubmission,
+  getProjectSubmissions,
+} from '../config/db.js';
 
 // 1. Export & Download Class Progress as CSV
 export async function exportClassCsv(req, res, next) {
@@ -65,6 +70,42 @@ export function solveLabExercise() {
     res.setHeader('Content-Type', 'text/javascript');
     res.setHeader('Content-Disposition', 'attachment; filename="starter_code.js"');
     res.status(200).send(starterCode);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// 4. Upload Multi-File Project Workspace to Cloud Firestore
+export async function uploadProjectHandler(req, res, next) {
+  try {
+    const { sessionId, studentId, studentName, files } = req.body;
+    if (!Array.isArray(files) || files.length === 0) {
+      return res.status(400).json({ error: 'At least one file is required to upload.' });
+    }
+    const activeSession = sessionId ? { id: sessionId } : await getActiveSession();
+    const submission = await saveProjectSubmission({
+      sessionId: activeSession ? activeSession.id : 'general',
+      studentId: studentId || (req.user ? req.user.id : 'stu_current'),
+      studentName: studentName || 'Student',
+      files,
+    });
+    res.status(201).json({
+      success: true,
+      submissionId: submission.id,
+      fileCount: submission.file_count,
+      submittedAt: submission.submitted_at,
+      message: `Uploaded ${submission.file_count} file(s) to Cloud Firestore.`,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSubmissionsHandler(req, res, next) {
+  try {
+    const session = req.query.sessionId ? { id: req.query.sessionId } : await getActiveSession();
+    const list = await getProjectSubmissions(session ? session.id : undefined);
+    res.json(list);
   } catch (err) {
     next(err);
   }

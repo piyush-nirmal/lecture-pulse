@@ -21,4 +21,6 @@ export {
   addStreamPost,
   getChatMessages,
   saveChatMessage,
+  saveProjectSubmission,
+  getProjectSubmissions,
 } from './firebase.js';

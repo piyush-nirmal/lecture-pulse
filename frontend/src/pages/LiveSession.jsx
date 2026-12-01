@@ -1,7 +1,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Editor from '@monaco-editor/react';
 import { socket } from '../services/socket';
-import { downloadStarterCodeTemplate, uploadSubmissionFile, fetchChatMessages } from '../services/api';
+import { downloadStarterCodeTemplate, uploadSubmissionFile, fetchChatMessages, uploadProjectFiles } from '../services/api';
+
+// Detect Monaco language from file extension
+function detectLanguageFromPath(filePath = '') {
+  const ext = filePath.split('.').pop().toLowerCase();
+  const map = {
+    js: 'javascript', jsx: 'javascript',
+    ts: 'typescript', tsx: 'typescript',
+    py: 'python', rb: 'ruby', php: 'php', sh: 'bash',
+    go: 'go', rs: 'rust', c: 'c', cpp: 'cpp', cc: 'cpp',
+    java: 'java', cs: 'csharp', swift: 'swift', r: 'r',
+    html: 'html', htm: 'html', css: 'css', json: 'json', md: 'markdown',
+  };
+  return map[ext] || 'javascript';
+}
 
 // ─── CODE EXECUTION CONFIG (via backend proxy → Wandbox) ─────────────────────
 // All execution goes through our own backend at /api/code/run
@@ -34,6 +48,175 @@ const STARTERS = {
 };
 
 const DEFAULT_CODE = STARTERS.javascript;
+
+// ─── FILE EXPLORER SIDEBAR ────────────────────────────────────────────────────
+function FileExplorer({ files, folders, activeFilePath, onSelectFile, onCreateFile, onCreateFolder, onDeleteFile, onImportFiles }) {
+  const [creating, setCreating] = useState(null); // 'file' | 'folder' | null
+  const [newName, setNewName] = useState('');
+  const [collapsed, setCollapsed] = useState({});
+  const importRef = useRef(null);
+
+  const handleCreateSubmit = (e) => {
+    e.preventDefault();
+    const clean = newName.trim().replace(/^\/+|\/+$/g, '');
+    if (!clean) return;
+    if (creating === 'file') {
+      onCreateFile(clean);
+    } else if (creating === 'folder') {
+      onCreateFolder(clean);
+    }
+    setNewName('');
+    setCreating(null);
+  };
+
+  // Group files by top-level folder or root
+  const allFolders = Array.from(new Set([
+    ...folders,
+    ...files
+      .filter(f => f.path.includes('/'))
+      .map(f => f.path.split('/').slice(0, -1).join('/')),
+  ])).sort();
+
+  const rootFiles = files.filter(f => !f.path.includes('/'));
+
+  return (
+    <div className="w-44 shrink-0 border-r border-[#272727] bg-[#0B0B0B] flex flex-col overflow-hidden select-none">
+      {/* Header */}
+      <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[#272727] bg-[#111]">
+        <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider">Explorer</span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => { setCreating('file'); setNewName(''); }}
+            className="text-neutral-400 hover:text-white bg-transparent border-0 cursor-pointer p-0.5 text-xs"
+            title="New File (e.g. src/app.js)"
+          >
+            <i className="ph ph-file-plus" />
+          </button>
+          <button
+            type="button"
+            onClick={() => { setCreating('folder'); setNewName(''); }}
+            className="text-neutral-400 hover:text-white bg-transparent border-0 cursor-pointer p-0.5 text-xs"
+            title="New Folder"
+          >
+            <i className="ph ph-folder-plus" />
+          </button>
+          <button
+            type="button"
+            onClick={() => importRef.current?.click()}
+            className="text-neutral-400 hover:text-white bg-transparent border-0 cursor-pointer p-0.5 text-xs"
+            title="Import Local Files"
+          >
+            <i className="ph ph-upload-simple" />
+          </button>
+          <input
+            ref={importRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.length) onImportFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Inline New File / Folder Input */}
+      {creating && (
+        <form onSubmit={handleCreateSubmit} className="p-1.5 border-b border-[#272727] bg-[#141414]">
+          <input
+            autoFocus
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onBlur={() => setCreating(null)}
+            placeholder={creating === 'file' ? 'src/utils.js' : 'components'}
+            className="w-full bg-[#0A0A0A] border border-blue-500/60 rounded px-2 py-1 text-[11px] font-mono text-white placeholder-neutral-600 focus:outline-none"
+          />
+        </form>
+      )}
+
+      {/* File Tree */}
+      <div className="flex-1 overflow-y-auto py-1 font-mono text-[11px]">
+        {allFolders.map((folder) => {
+          const isCollapsed = !!collapsed[folder];
+          const folderFiles = files.filter(
+            (f) => f.path.startsWith(`${folder}/`) && !f.path.slice(folder.length + 1).includes('/')
+          );
+          return (
+            <div key={folder}>
+              <button
+                type="button"
+                onClick={() => setCollapsed(prev => ({ ...prev, [folder]: !prev[folder] }))}
+                className="w-full flex items-center gap-1.5 px-2 py-1 text-neutral-400 hover:text-white hover:bg-[#181818] bg-transparent border-0 cursor-pointer text-left truncate"
+              >
+                <i className={`ph ${isCollapsed ? 'ph-caret-right' : 'ph-caret-down'} text-[10px]`} />
+                <i className="ph ph-folder text-amber-400/80 text-xs" />
+                <span className="truncate">{folder}</span>
+              </button>
+              {!isCollapsed && folderFiles.map((f) => {
+                const fileName = f.path.split('/').pop();
+                const isActive = f.path === activeFilePath;
+                return (
+                  <div
+                    key={f.path}
+                    className={`group flex items-center justify-between pl-6 pr-2 py-1 cursor-pointer ${
+                      isActive ? 'bg-blue-600/20 text-white border-r-2 border-blue-500' : 'text-neutral-400 hover:bg-[#181818] hover:text-neutral-200'
+                    }`}
+                    onClick={() => onSelectFile(f.path)}
+                  >
+                    <span className="flex items-center gap-1.5 truncate">
+                      <i className="ph ph-file-code text-blue-400 text-xs shrink-0" />
+                      <span className="truncate">{fileName}</span>
+                    </span>
+                    {files.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onDeleteFile(f.path); }}
+                        className="opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400 bg-transparent border-0 cursor-pointer text-[11px] px-0.5"
+                        title="Delete file"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+
+        {rootFiles.map((f) => {
+          const isActive = f.path === activeFilePath;
+          return (
+            <div
+              key={f.path}
+              className={`group flex items-center justify-between px-2.5 py-1 cursor-pointer ${
+                isActive ? 'bg-blue-600/20 text-white border-r-2 border-blue-500' : 'text-neutral-400 hover:bg-[#181818] hover:text-neutral-200'
+              }`}
+              onClick={() => onSelectFile(f.path)}
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <i className="ph ph-file-code text-blue-400 text-xs shrink-0" />
+                <span className="truncate">{f.path}</span>
+              </span>
+              {files.length > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onDeleteFile(f.path); }}
+                  className="opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400 bg-transparent border-0 cursor-pointer text-[11px] px-0.5"
+                  title="Delete file"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 // ─── STATUS PILL HELPER ───────────────────────────────────────────────────────
 function StatusPill({ status }) {
@@ -481,7 +664,20 @@ export default function LiveSession({
   onJoinLab,
   onLeaveLab,
 }) {
-  const [code, setCode]               = useState(DEFAULT_CODE);
+  const [files, setFiles]               = useState([
+    { path: 'src/main.js', content: DEFAULT_CODE, language: 'javascript' },
+  ]);
+  const [folders, setFolders]           = useState(['src']);
+  const [activeFilePath, setActiveFilePath] = useState('src/main.js');
+  const [explorerOpen, setExplorerOpen] = useState(true);
+  const [uploadingAll, setUploadingAll] = useState(false);
+
+  const activeFile = files.find(f => f.path === activeFilePath) || files[0];
+  const code = activeFile?.content ?? '';
+  const setCode = useCallback((val) => {
+    setFiles(prev => prev.map(f => (f.path === activeFilePath ? { ...f, content: val } : f)));
+  }, [activeFilePath]);
+
   const [consoleLogs, setConsoleLogs]  = useState([]);
   const [consoleOpen, setConsoleOpen]  = useState(true);
   const [language, setLanguage]        = useState('javascript');
@@ -507,10 +703,101 @@ export default function LiveSession({
   // Switch starter code when language changes
   const handleLanguageChange = useCallback((lang) => {
     setLanguage(lang);
-    if (STARTERS[lang]) setCode(STARTERS[lang]);
+    if (STARTERS[lang]) {
+      setFiles(prev => prev.map(f => (
+        f.path === activeFilePath ? { ...f, content: STARTERS[lang], language: lang } : f
+      )));
+    }
     setConsoleLogs([]);
     setHtmlPreview(null);
+  }, [activeFilePath]);
+
+  const handleSelectFile = useCallback((filePath) => {
+    setActiveFilePath(filePath);
+    const target = files.find(f => f.path === filePath);
+    if (target) {
+      const detected = target.language || detectLanguageFromPath(filePath);
+      setLanguage(detected);
+    }
+    setHtmlPreview(null);
+  }, [files]);
+
+  const handleCreateFile = useCallback((filePath) => {
+    if (files.some(f => f.path === filePath)) {
+      setActiveFilePath(filePath);
+      return;
+    }
+    const lang = detectLanguageFromPath(filePath);
+    const parent = filePath.includes('/') ? filePath.split('/').slice(0, -1).join('/') : null;
+    if (parent && !folders.includes(parent)) {
+      setFolders(prev => [...prev, parent]);
+    }
+    const initial = STARTERS[lang] || `// ${filePath}\n`;
+    setFiles(prev => [...prev, { path: filePath, content: initial, language: lang }]);
+    setActiveFilePath(filePath);
+    setLanguage(lang);
+  }, [files, folders]);
+
+  const handleCreateFolder = useCallback((folderPath) => {
+    if (!folders.includes(folderPath)) {
+      setFolders(prev => [...prev, folderPath]);
+    }
+  }, [folders]);
+
+  const handleDeleteFile = useCallback((filePath) => {
+    setFiles(prev => {
+      const remaining = prev.filter(f => f.path !== filePath);
+      if (activeFilePath === filePath && remaining.length > 0) {
+        setActiveFilePath(remaining[0].path);
+        setLanguage(remaining[0].language || detectLanguageFromPath(remaining[0].path));
+      }
+      return remaining;
+    });
+  }, [activeFilePath]);
+
+  const handleImportFiles = useCallback(async (fileList) => {
+    const imported = [];
+    for (const file of Array.from(fileList)) {
+      const text = await file.text();
+      const relPath = file.webkitRelativePath || file.name;
+      imported.push({
+        path: relPath,
+        content: text,
+        language: detectLanguageFromPath(relPath),
+      });
+    }
+    if (imported.length === 0) return;
+    setFiles(prev => {
+      const map = new Map(prev.map(f => [f.path, f]));
+      imported.forEach(f => map.set(f.path, f));
+      return Array.from(map.values());
+    });
+    setActiveFilePath(imported[0].path);
+    setLanguage(imported[0].language);
+    setConsoleOpen(true);
+    setConsoleLogs([{ type: 'log', text: `✓ Imported ${imported.length} file(s) into Web IDE.` }]);
   }, []);
+
+  const handleUploadAll = useCallback(async () => {
+    setUploadingAll(true);
+    setConsoleOpen(true);
+    try {
+      const sender = role === 'professor' ? 'Professor' : (currentStudent?.name || 'Student');
+      const res = await uploadProjectFiles(
+        session?.id || 'general',
+        currentStudent?.id || 'prof_admin',
+        sender,
+        files
+      );
+      setConsoleLogs([
+        { type: 'log', text: `☁️ ${res.message} (Submission ID: ${res.submissionId})` },
+      ]);
+    } catch (err) {
+      setConsoleLogs([{ type: 'error', text: `Upload failed: ${err.message}` }]);
+    } finally {
+      setUploadingAll(false);
+    }
+  }, [files, session, currentStudent, role]);
 
   // ── Run Code via backend proxy → Wandbox (or HTML Live Preview) ──────────
   const runCode = useCallback(async () => {
@@ -831,14 +1118,36 @@ export default function LiveSession({
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* IDE Toolbar */}
           <div className="flex items-center justify-between px-3 py-2 bg-[#111] border-b border-[#272727] shrink-0 gap-2">
-            <div className="flex items-center gap-2 text-[11px] font-mono text-neutral-500">
-              <i className="ph ph-code text-blue-400" />
-              <span>Web IDE</span>
+            <div className="flex items-center gap-2 text-[11px] font-mono text-neutral-500 min-w-0">
+              <button
+                type="button"
+                onClick={() => setExplorerOpen(o => !o)}
+                className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] cursor-pointer transition font-mono ${
+                  explorerOpen
+                    ? 'bg-[#1F1F1F] border-blue-500/40 text-white'
+                    : 'bg-[#1A1A1A] border-[#272727] text-neutral-400 hover:text-white'
+                }`}
+                title="Toggle File Explorer"
+              >
+                <i className="ph ph-folders" />
+                <span>Files</span>
+              </button>
+              <span className="text-neutral-300 truncate">{activeFilePath}</span>
               {editorLoaded && (
-                <span className="text-green-500 text-[10px]">● ready</span>
+                <span className="text-green-500 text-[10px] shrink-0">● ready</span>
               )}
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleUploadAll}
+                disabled={uploadingAll}
+                className="flex items-center gap-1 text-[11px] text-blue-300 hover:text-white bg-blue-950/50 hover:bg-blue-900/60 border border-blue-700/40 px-2.5 py-1 rounded-lg cursor-pointer transition font-mono disabled:opacity-60"
+                title="Upload all files & folders in this workspace to Cloud Firestore"
+              >
+                <i className="ph ph-cloud-arrow-up" />
+                <span>{uploadingAll ? 'Uploading…' : `Upload All (${files.length})`}</span>
+              </button>
               <button
                 onClick={() => { handleLanguageChange(language); }}
                 className="text-[11px] text-neutral-500 hover:text-neutral-300 bg-[#1A1A1A] border border-[#272727] px-2 py-1 rounded cursor-pointer transition font-mono"
@@ -862,8 +1171,21 @@ export default function LiveSession({
             </div>
           </div>
 
-          {/* Monaco Editor */}
-          <div className="flex-1 overflow-hidden" style={{ minHeight: 0 }}>
+          {/* File Explorer + Monaco Editor */}
+          <div className="flex-1 flex min-h-0 overflow-hidden">
+            {explorerOpen && (
+              <FileExplorer
+                files={files}
+                folders={folders}
+                activeFilePath={activeFilePath}
+                onSelectFile={handleSelectFile}
+                onCreateFile={handleCreateFile}
+                onCreateFolder={handleCreateFolder}
+                onDeleteFile={handleDeleteFile}
+                onImportFiles={handleImportFiles}
+              />
+            )}
+            <div className="flex-1 overflow-hidden" style={{ minHeight: 0 }}>
             <Editor
               height="100%"
               language={language}
@@ -889,6 +1211,7 @@ export default function LiveSession({
                 padding: { top: 12, bottom: 12 },
               }}
             />
+            </div>
           </div>
 
           {/* Console Output / HTML Live Preview Drawer */}

@@ -37,6 +37,7 @@ const memoryStore = {
   telemetry: [],
   stream_posts: [],
   chats: [],
+  submissions: [],
 };
 
 // Initialize Firebase SDK & Cloud Firestore
@@ -952,4 +953,61 @@ export async function saveChatMessage(msg) {
 
   memoryStore.chats.push(saved);
   return saved;
+}
+
+// -------------------------------------------------------------
+// MULTI-FILE PROJECT SUBMISSIONS
+// -------------------------------------------------------------
+
+export async function saveProjectSubmission({ sessionId, studentId, studentName, files = [] }) {
+  const submissionId = `sub_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
+  const docData = {
+    id: submissionId,
+    session_id: sessionId || 'general',
+    student_id: studentId || 'stu_current',
+    student_name: studentName || 'Student',
+    file_count: files.length,
+    files: files.map((f) => ({
+      path: f.path,
+      content: f.content || '',
+      language: f.language || 'plaintext',
+    })),
+    submitted_at: new Date().toISOString(),
+  };
+
+  if (firebaseActive && webDb) {
+    try {
+      await fSetDoc(fDoc(webDb, 'submissions', submissionId), docData);
+    } catch (e) {
+      console.error('[Firebase Error] saveProjectSubmission (Web SDK)', e.message);
+    }
+  } else if (firebaseActive && firestoreDb) {
+    try {
+      await firestoreDb.collection('submissions').doc(submissionId).set(docData);
+    } catch (e) {
+      console.error('[Firebase Error] saveProjectSubmission (Admin SDK)', e.message);
+    }
+  }
+
+  memoryStore.submissions.unshift(docData);
+  return docData;
+}
+
+export async function getProjectSubmissions(sessionId) {
+  if (firebaseActive && webDb) {
+    try {
+      const q = sessionId
+        ? fQuery(fCollection(webDb, 'submissions'), fWhere('session_id', '==', sessionId))
+        : fCollection(webDb, 'submissions');
+      const snap = await fGetDocs(q);
+      if (!snap.empty) {
+        return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }
+    } catch (e) {
+      console.error('[Firebase Error] getProjectSubmissions (Web SDK)', e.message);
+    }
+  }
+  return sessionId
+    ? memoryStore.submissions.filter((s) => s.session_id === sessionId)
+    : memoryStore.submissions;
 }

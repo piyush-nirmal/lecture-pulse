@@ -29,6 +29,8 @@ import {
   exportClassCsv,
   uploadSubmission,
   downloadStarterCode,
+  uploadProjectHandler,
+  getSubmissionsHandler,
 } from '../controllers/fileController.js';
 import { runCode, getRuntimes } from '../controllers/codeController.js';
 import { requireProfessor } from '../middleware/authMiddleware.js';
@@ -74,6 +76,8 @@ router.post('/ai/diagnose', diagnoseError);
 // 9. File Handling: Cloud Uploads & Downloads
 router.get('/export/csv', exportClassCsv);
 router.post('/upload/submission', uploadSubmission);
+router.post('/upload/project', uploadProjectHandler);
+router.get('/submissions', requireProfessor, getSubmissionsHandler);
 router.get('/download/starter', downloadStarterCode);
 
 // 10. Code Execution Proxy (Wandbox) — open to all roles

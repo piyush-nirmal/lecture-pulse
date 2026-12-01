@@ -204,6 +204,19 @@ export async function uploadSubmissionFile(filename, fileData) {
   return res.json();
 }
 
+export async function uploadProjectFiles(sessionId, studentId, studentName, files) {
+  const res = await fetch(`${API_BASE}/upload/project`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ sessionId, studentId, studentName, files }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to upload project files.');
+  }
+  return data;
+}
+
 // -------------------------------------------------------------
 // EXTERNAL APIS (2-3 External API Integrations)
 // -------------------------------------------------------------
