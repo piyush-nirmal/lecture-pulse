@@ -1,4 +1,6 @@
-const API_BASE = '/api';
+import { API_CONFIG, getDiceBearAvatar } from '../config/apiConfig';
+
+const API_BASE = API_CONFIG.backendApiBase;
 
 let currentRole = 'professor';
 let currentUserId = 'prof_admin';
@@ -239,7 +241,7 @@ export async function fetchMySubmission(sessionId, studentId) {
 // External API 1: GitHub REST API (public repo templates)
 export async function fetchGitHubRepoDetails() {
   try {
-    const res = await fetch('https://api.github.com/repos/facebook/react');
+    const res = await fetch(API_CONFIG.githubRepoApi);
     const data = await res.json();
     return {
       name: data.full_name || 'facebook/react',
@@ -255,7 +257,7 @@ export async function fetchGitHubRepoDetails() {
 // External API 2: External Educational Tech Quotes API
 export async function fetchExternalTechQuote() {
   try {
-    const res = await fetch('https://dummyjson.com/quotes/random');
+    const res = await fetch(API_CONFIG.techQuoteApi);
     const data = await res.json();
     return { quote: data.quote, author: data.author };
   } catch (err) {
@@ -265,5 +267,5 @@ export async function fetchExternalTechQuote() {
 
 // External API 3: DiceBear Avatar Generator API
 export function getExternalDiceBearAvatar(seed) {
-  return `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(seed)}`;
+  return getDiceBearAvatar(seed);
 }

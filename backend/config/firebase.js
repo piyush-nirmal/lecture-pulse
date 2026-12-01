@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { getDiceBearAvatar } from './apiConfig.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -368,7 +369,7 @@ export async function getStudentsWithTelemetry(sessionId, searchQuery = '') {
           id: student.id,
           name: student.name || 'Unnamed Student',
           email: student.email || '',
-          avatar: student.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(student.name || 'Student')}`,
+          avatar: student.avatar || getDiceBearAvatar(student.name || 'Student'),
           status: tele ? tele.status : 'working',
           timeOnStepMinutes: tele ? tele.time_on_step_minutes || 0 : 0,
           errorNote: tele ? tele.error_note : null,
@@ -472,7 +473,7 @@ export async function getStudentsWithTelemetry(sessionId, searchQuery = '') {
 
 export async function createStudent({ name, email, avatar, status = 'working', sessionId }) {
   const id = `stu_${Date.now()}`;
-  const studentAvatar = avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name)}`;
+  const studentAvatar = avatar || getDiceBearAvatar(name);
   const newStudent = { id, name, email, avatar: studentAvatar, createdAt: new Date().toISOString() };
 
   // 1. Try Web SDK

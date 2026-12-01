@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { diagnoseError, fetchGitHubRepoDetails, fetchExternalTechQuote } from '../services/api';
+import { diagnoseError, fetchGitHubRepoDetails, fetchExternalTechQuote, getExternalDiceBearAvatar } from '../services/api';
 
 export default function ProjectReport() {
   const [errorInput, setErrorInput] = useState(
@@ -177,7 +177,7 @@ export default function ProjectReport() {
             </p>
             <div className="flex items-center gap-2 pt-1">
               <img
-                src="https://api.dicebear.com/7.x/bottts/svg?seed=DemoStudent"
+                src={getExternalDiceBearAvatar('DemoStudent')}
                 alt="DiceBear Demo"
                 className="w-8 h-8 rounded-full border border-[#272727] bg-[#1F1F1F]"
               />

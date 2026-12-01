@@ -2,8 +2,10 @@
 // Routes: POST /api/code/run  → Wandbox API (server-side, no CORS issues)
 //         GET  /api/code/runtimes → Wandbox list.json
 
-const WANDBOX_URL = 'https://wandbox.org/api/compile.json';
-const WANDBOX_LIST = 'https://wandbox.org/api/list.json';
+import { API_CONFIG } from '../config/apiConfig.js';
+
+const WANDBOX_URL = API_CONFIG.wandbox.compileUrl;
+const WANDBOX_LIST = API_CONFIG.wandbox.listUrl;
 
 // Exact compiler names verified against Wandbox live API
 const COMPILER_MAP = {

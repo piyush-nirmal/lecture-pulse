@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Editor from '@monaco-editor/react';
 import { socket } from '../services/socket';
 import { downloadStarterCodeTemplate, uploadSubmissionFile, fetchChatMessages, uploadProjectFiles, fetchMySubmission } from '../services/api';
+import { getDiceBearAvatar, getJitsiRoomUrl } from '../config/apiConfig';
 
 // Detect Monaco language from file extension
 function detectLanguageFromPath(filePath = '') {
@@ -621,7 +622,7 @@ function ProfessorRightPane({ session, students, stats, currentStep, studentStat
                       className="flex items-center gap-2 bg-[#1A1A1A] border border-[#272727] rounded-lg px-2.5 py-2"
                     >
                       <img
-                        src={student.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(student.name)}`}
+                        src={student.avatar || getDiceBearAvatar(student.name)}
                         alt={student.name}
                         className="w-6 h-6 rounded-full bg-[#272727] shrink-0"
                       />
@@ -1118,7 +1119,7 @@ export default function LiveSession({
             )}
             {jitsiReady && (
               <iframe
-                src={`https://meet.jit.si/${jitsiRoom}#config.startWithAudioMuted=false&config.startWithVideoMuted=false&config.prejoinPageEnabled=false`}
+                src={`${getJitsiRoomUrl(jitsiRoom)}#config.startWithAudioMuted=false&config.startWithVideoMuted=false&config.prejoinPageEnabled=false`}
                 allow="camera; microphone; fullscreen; display-capture; autoplay"
                 className="w-full h-full border-0"
                 title="LecturePulse Live Video"
@@ -1139,7 +1140,7 @@ export default function LiveSession({
                 {jitsiReady ? 'Leave' : 'Join'}
               </button>
               <button
-                onClick={() => window.open(`https://meet.jit.si/${jitsiRoom}`, '_blank')}
+                onClick={() => window.open(getJitsiRoomUrl(jitsiRoom), '_blank')}
                 className="flex-1 flex items-center justify-center gap-1 bg-[#1A1A1A] border border-[#272727] hover:border-green-500/50 text-neutral-400 hover:text-white text-[11px] py-1.5 rounded-lg border-0 cursor-pointer transition font-mono"
               >
                 <i className="ph ph-arrow-square-out" /> Pop-out
