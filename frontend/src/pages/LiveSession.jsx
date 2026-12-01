@@ -80,7 +80,7 @@ function FileExplorer({ files, folders, activeFilePath, onSelectFile, onCreateFi
   const rootFiles = files.filter(f => !f.path.includes('/'));
 
   return (
-    <div className="w-44 shrink-0 border-r border-[#272727] bg-[#0B0B0B] flex flex-col overflow-hidden select-none">
+    <div className="w-40 shrink-0 border-r border-[#272727] bg-[#0B0B0B] flex flex-col overflow-hidden select-none">
       {/* Header */}
       <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[#272727] bg-[#111]">
         <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider">Explorer</span>
@@ -670,6 +670,7 @@ export default function LiveSession({
   const [folders, setFolders]           = useState(['src']);
   const [activeFilePath, setActiveFilePath] = useState('src/main.js');
   const [explorerOpen, setExplorerOpen] = useState(true);
+  const [ideExpanded, setIdeExpanded]   = useState(false);
   const [uploadingAll, setUploadingAll] = useState(false);
 
   const activeFile = files.find(f => f.path === activeFilePath) || files[0];
@@ -969,7 +970,7 @@ export default function LiveSession({
   }
 
   return (
-    <div className="flex flex-col gap-0 rounded-2xl overflow-hidden border border-[#272727] shadow-2xl bg-[#0D0D0D]" style={{ height: 'calc(100vh - 120px)', minHeight: '600px' }}>
+    <div className="flex flex-col gap-0 rounded-2xl overflow-hidden border border-[#272727] shadow-2xl bg-[#0D0D0D]" style={{ height: 'calc(100vh - 105px)', minHeight: '640px' }}>
 
       {/* ── Top Window Bar ──────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-4 py-2 bg-[#161616] border-b border-[#272727] shrink-0">
@@ -1050,8 +1051,9 @@ export default function LiveSession({
       {/* ── 3-Pane Workspace ─────────────────────────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
-        {/* ════════ LEFT PANE — Video / Jitsi Meet (25%) ═══════════════════ */}
-        <div className="w-[25%] shrink-0 flex flex-col border-r border-[#272727] bg-[#0A0A0A] overflow-hidden">
+        {/* ════════ LEFT PANE — Video / Jitsi Meet (20%) ═══════════════════ */}
+        {!ideExpanded && (
+        <div className="w-[20%] min-w-[210px] shrink-0 flex flex-col border-r border-[#272727] bg-[#0A0A0A] overflow-hidden">
           {/* Pane Header */}
           <div className="flex items-center gap-2 px-3 py-2 border-b border-[#272727] bg-[#111] shrink-0">
             <i className="ph ph-video-camera text-blue-400 text-sm" />
@@ -1113,8 +1115,9 @@ export default function LiveSession({
             </div>
           </div>
         </div>
+        )}
 
-        {/* ════════ CENTER PANE — Monaco Web IDE (50%) ═════════════════════ */}
+        {/* ════════ CENTER PANE — Monaco Web IDE ════════════════════════════ */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* IDE Toolbar */}
           <div className="flex items-center justify-between px-3 py-2 bg-[#111] border-b border-[#272727] shrink-0 gap-2">
@@ -1138,6 +1141,19 @@ export default function LiveSession({
               )}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIdeExpanded(e => !e)}
+                className={`flex items-center gap-1 px-2 py-1 rounded border text-[11px] cursor-pointer transition font-mono ${
+                  ideExpanded
+                    ? 'bg-blue-600/20 border-blue-500/50 text-blue-300'
+                    : 'bg-[#1A1A1A] border-[#272727] text-neutral-400 hover:text-white'
+                }`}
+                title={ideExpanded ? 'Restore 3-pane view' : 'Expand IDE to full width'}
+              >
+                <i className={`ph ${ideExpanded ? 'ph-arrows-in' : 'ph-arrows-out'}`} />
+                <span>{ideExpanded ? 'Exit Full' : 'Expand'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleUploadAll}
@@ -1260,8 +1276,9 @@ export default function LiveSession({
           </div>
         </div>
 
-        {/* ════════ RIGHT PANE — Status / Chat (25%) ═══════════════════════ */}
-        <div className="w-[25%] shrink-0 flex flex-col border-l border-[#272727] bg-[#0D0D0D] overflow-hidden">
+        {/* ════════ RIGHT PANE — Status / Chat (22%) ═══════════════════════ */}
+        {!ideExpanded && (
+        <div className="w-[22%] min-w-[240px] shrink-0 flex flex-col border-l border-[#272727] bg-[#0D0D0D] overflow-hidden">
           {role === 'professor' ? (
             <ProfessorRightPane
               session={session}
@@ -1313,6 +1330,7 @@ export default function LiveSession({
             </>
           )}
         </div>
+        )}
       </div>
     </div>
   );

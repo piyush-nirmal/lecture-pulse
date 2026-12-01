@@ -390,7 +390,7 @@ export default function App() {
       )}
 
       {/* Main Container Views */}
-      <main id="main-content" className="max-w-6xl mx-auto px-4">
+      <main id="main-content" className={activeTab === 'live' ? 'max-w-[1600px] mx-auto px-3' : 'max-w-6xl mx-auto px-4'}>
         {activeTab === 'live' && (
           <LiveSession
             session={visibleSession}
